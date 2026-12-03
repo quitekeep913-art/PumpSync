@@ -3,7 +3,18 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
-const ALLOWED_PUBLIC_ROLES = ['Owner', 'Fleet Manager', 'fleet_manager', 'owner'];
+const ALLOWED_PUBLIC_ROLES = [
+  'Owner',
+  'Fleet Manager',
+  'Attendant',
+  'Driver',
+  'Inspector',
+  'owner',
+  'fleet_manager',
+  'attendant',
+  'driver',
+  'inspector',
+];
 
 // Register a new user
 const register = async (req, res) => {

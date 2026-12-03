@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Dashboard.css';
+import { QRCodeSVG } from 'qrcode.react';
 
 const ROLE_MENUS = {
   owner: [
@@ -29,9 +30,6 @@ const ROLE_MENUS = {
   ],
   driver: [
     { label: 'My Balance & QR', path: null, active: true },
-    { label: 'Digital Receipts', path: '/daily-reports' },
-    { label: 'Transaction History', path: '/fuel-entry' },
-    { label: 'Settings', path: '/settings' },
   ],
   inspector: [
     { label: 'Aggregated Overview', path: null, active: true },
@@ -50,6 +48,7 @@ function normalizeRole(rawRole) {
 
 function Dashboard() {
   const [userData, setUserData] = useState(null);
+  const [driverData, setDriverData] = useState(null);
   const navigate = useNavigate();
   const [stats, setStats] = useState({
     totalPumps: 0,
@@ -131,7 +130,13 @@ function Dashboard() {
           {menuItems.map((item) => (
             <li
               key={item.label}
-              className={activeMenu === item.label ? 'active' : ''}
+              className={
+                activeRole === 'driver'
+                  ? 'active'
+                  : activeMenu === item.label
+                  ? 'active'
+                  : ''
+              }
               onClick={() => {
                 setActiveMenu(item.label);
                 if (item.path) navigate(item.path);
@@ -204,42 +209,111 @@ function Dashboard() {
           )}
 
           {activeRole === 'attendant' && (
-            <div className="cards-grid">
-              <div className="stat-card">
-                <h3>Shift & Calibration</h3>
-                <p className="value">5L Test & Meter</p>
+            <>
+              <div className="cards-grid">
+                <div className="stat-card">
+                  <h3>Shift & Calibration</h3>
+                  <p className="value">5L Test & Meter</p>
+                </div>
+                <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
+                  <h3>QR Fuel Entry</h3>
+                  <p className="value">Scan & Dispense</p>
+                </div>
               </div>
-              <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
-                <h3>QR Fuel Entry</h3>
-                <p className="value">Scan & Dispense</p>
+
+              <div style={{ background: '#fff', padding: '18px', borderRadius: '10px', marginTop: '20px' }}>
+                <h3 style={{ marginBottom: '8px' }}>Attendant Shift Checklist</h3>
+                <p style={{ color: '#475569', margin: 0 }}>
+                  Record opening/closing meter readings, log 5L calibration checks, and process QR fuel entries accurately.
+                </p>
               </div>
-            </div>
+            </>
           )}
 
           {activeRole === 'driver' && (
-            <div className="cards-grid">
-              <div className="stat-card">
-                <h3>My Fuel Balance</h3>
-                <p className="value">QR Pass & Limit</p>
+            <>
+              <div className="cards-grid">
+                <div className="stat-card">
+                  <h3>My Fuel Balance</h3>
+                  <p className="value">
+                    {driverData?.remainingBalance ?? driverData?.fuelBalance ?? '0 L / PKR 0'}
+                  </p>
+                </div>
+                <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
+                  <h3>Assigned Vehicle & Limit</h3>
+                  <p className="value">
+                    {driverData?.vehicleNumber || 'Assigned Pass'}
+                  </p>
+                </div>
               </div>
-              <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
-                <h3>Digital Receipts</h3>
-                <p className="value">Recent Fueling</p>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                  gap: '18px',
+                  marginTop: '20px',
+                }}
+              >
+                <div style={{ background: '#fff', padding: '18px', borderRadius: '10px' }}>
+                  <h3 style={{ marginBottom: '10px' }}>My QR Fuel Pass</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <QRCodeSVG
+                      value={JSON.stringify({
+                        driverId: userData?.id || userData?.email || 'driver',
+                        name: userData?.name || 'Driver',
+                        role: 'driver',
+                        vehicle: driverData?.vehicleNumber || null,
+                      })}
+                      size={120}
+                    />
+                    <div>
+                      <p style={{ color: '#475569', margin: '0 0 6px 0' }}>
+                        <strong>Pass ID:</strong> {driverData?.qrCode || `DRV-${userData?.id || 'PASS'}`}
+                      </p>
+                      <p style={{ color: '#64748b', margin: 0, fontSize: '0.9rem' }}>
+                        Show this QR at the pump for fuel dispensing.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#fff', padding: '18px', borderRadius: '10px' }}>
+                  <h3 style={{ marginBottom: '10px' }}>My Information</h3>
+                  <p style={{ color: '#475569', margin: '4px 0' }}>
+                    <strong>Name:</strong> {userData?.name || 'N/A'}
+                  </p>
+                  <p style={{ color: '#475569', margin: '4px 0' }}>
+                    <strong>Email:</strong> {userData?.email || 'N/A'}
+                  </p>
+                  <p style={{ color: '#475569', margin: '4px 0' }}>
+                    <strong>Role:</strong> {userData?.role || 'Driver'}
+                  </p>
+                </div>
               </div>
-            </div>
+            </>
           )}
 
           {activeRole === 'inspector' && (
-            <div className="cards-grid">
-              <div className="stat-card">
-                <h3>Monitored Pumps</h3>
-                <p className="value">{stats.totalPumps}</p>
+            <>
+              <div className="cards-grid">
+                <div className="stat-card">
+                  <h3>Monitored Pumps</h3>
+                  <p className="value">{stats.totalPumps}</p>
+                </div>
+                <div className="stat-card" style={{ borderTopColor: '#e74c3c' }}>
+                  <h3>Discrepancies & Calibrations</h3>
+                  <p className="value">Read-Only Audit</p>
+                </div>
               </div>
-              <div className="stat-card" style={{ borderTopColor: '#e74c3c' }}>
-                <h3>Discrepancies & Calibrations</h3>
-                <p className="value">Read-Only Audit</p>
+
+              <div style={{ background: '#fff', padding: '18px', borderRadius: '10px', marginTop: '20px' }}>
+                <h3 style={{ marginBottom: '8px' }}>Inspector Read-Only Audit View</h3>
+                <p style={{ color: '#475569', margin: 0 }}>
+                  Review aggregated pump totals, flagged discrepancies, and calibration records in read-only mode.
+                </p>
               </div>
-            </div>
+            </>
           )}
         </div>
       </div>
