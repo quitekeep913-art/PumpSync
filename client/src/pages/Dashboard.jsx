@@ -60,7 +60,7 @@ function Dashboard() {
 
   const activeRole = normalizeRole(userData?.role || localStorage.getItem('role'));
   const menuItems = ROLE_MENUS[activeRole] || ROLE_MENUS.owner;
-
+  const [activeMenu, setActiveMenu] = useState('Overview');
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
@@ -131,8 +131,9 @@ function Dashboard() {
           {menuItems.map((item) => (
             <li
               key={item.label}
-              className={item.active ? 'active' : ''}
+              className={activeMenu === item.label ? 'active' : ''}
               onClick={() => {
+                setActiveMenu(item.label);
                 if (item.path) navigate(item.path);
               }}
             >
