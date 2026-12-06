@@ -23,10 +23,7 @@ const ROLE_MENUS = {
     { label: 'Settings', path: '/settings' },
   ],
   attendant: [
-    { label: 'Overview', path: null, active: true },
-    { label: 'QR Fuel Entry', path: '/fuel-entry' },
-    { label: 'Shift & Calibration', path: '/reconciliation' },
-    { label: 'Settings', path: '/settings' },
+    { label: 'My Information', path: null, active: true },
   ],
   driver: [
     { label: 'My Balance & QR', path: null, active: true },
@@ -56,33 +53,42 @@ function Dashboard() {
     dieselStock: 0,
     todaySales: 0,
   });
+  const [myEntries, setMyEntries] = useState([]);
 
   const activeRole = normalizeRole(userData?.role || localStorage.getItem('role'));
   const menuItems = ROLE_MENUS[activeRole] || ROLE_MENUS.owner;
   const [activeMenu, setActiveMenu] = useState('Overview');
   useEffect(() => {
     const fetchDashboardStats = async () => {
+      const token = localStorage.getItem('token');
+      const authHeaders = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+
       try {
         const [pumpsRes, invRes, salesRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/pumps/all'),
-          axios.get('http://localhost:5000/api/inventory/all'),
-          axios.get('http://localhost:5000/api/sales/all'),
+          axios.get('http://localhost:5000/api/pumps/all', authHeaders),
+          axios.get('http://localhost:5000/api/inventory/all', authHeaders),
+          axios.get('http://localhost:5000/api/sales/all', authHeaders),
         ]);
 
-        const petrolTank = invRes.data.find((t) => t.fuelType === 'Petrol');
-        const dieselTank = invRes.data.find((t) => t.fuelType === 'Diesel');
+        const tanks = Array.isArray(invRes.data) ? invRes.data : invRes.data?.data || [];
+        const sales = Array.isArray(salesRes.data) ? salesRes.data : salesRes.data?.data || [];
+        const pumps = Array.isArray(pumpsRes.data) ? pumpsRes.data : pumpsRes.data?.data || [];
+
+        const petrolTank = tanks.find((t) => t.fuelType === 'Petrol');
+        const dieselTank = tanks.find((t) => t.fuelType === 'Diesel');
 
         const today = new Date().toDateString();
-        const todayRevenue = salesRes.data
+        const todayRevenue = sales
           .filter((s) => new Date(s.saleDate).toDateString() === today)
           .reduce((sum, s) => sum + Number(s.totalAmount), 0);
 
         setStats({
-          totalPumps: pumpsRes.data.length,
+          totalPumps: pumps.length,
           petrolStock: petrolTank ? Number(petrolTank.currentStock) : 0,
           dieselStock: dieselTank ? Number(dieselTank.currentStock) : 0,
           todaySales: todayRevenue,
         });
+        setMyEntries(sales);
       } catch (error) {
         console.error('Error fetching dashboard stats:', error);
       }
@@ -209,26 +215,70 @@ function Dashboard() {
           )}
 
           {activeRole === 'attendant' && (
-            <>
-              <div className="cards-grid">
-                <div className="stat-card">
-                  <h3>Shift & Calibration</h3>
-                  <p className="value">5L Test & Meter</p>
-                </div>
-                <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
-                  <h3>QR Fuel Entry</h3>
-                  <p className="value">Scan & Dispense</p>
-                </div>
-              </div>
+        <>
+      <div className="cards-grid">
+       <div className="stat-card">
+        <h3>My Logged Entries</h3>
+        <p className="value">{myEntries.length}</p>
+      </div>
+      <div className="stat-card" style={{ borderTopColor: '#2ecc71' }}>
+        <h3>My Shift Volume</h3>
+        <p className="value">
+          {myEntries.reduce((sum, item) => sum + Number(item.liters || item.quantity || 0), 0)} L
+        </p>
+      </div>
+      <div className="stat-card" style={{ borderTopColor: '#f1c40f' }}>
+        <h3>My Shift Sales</h3>
+        <p className="value">
+          Rs {myEntries.reduce((sum, item) => sum + Number(item.totalAmount || item.amount || 0), 0).toLocaleString()}
+        </p>
+      </div>
+    </div>
 
-              <div style={{ background: '#fff', padding: '18px', borderRadius: '10px', marginTop: '20px' }}>
-                <h3 style={{ marginBottom: '8px' }}>Attendant Shift Checklist</h3>
-                <p style={{ color: '#475569', margin: 0 }}>
-                  Record opening/closing meter readings, log 5L calibration checks, and process QR fuel entries accurately.
-                </p>
-              </div>
-            </>
-          )}
+    <div style={{ background: '#fff', padding: '18px', borderRadius: '10px', marginTop: '20px' }}>
+      <h3 style={{ marginTop: 0, marginBottom: '10px' }}>My Attendant Info</h3>
+      <p style={{ margin: '4px 0', color: '#334155' }}>
+        <strong>Name:</strong> {userData?.name || 'Attendant'}
+      </p>
+      <p style={{ margin: '4px 0', color: '#334155' }}>
+        <strong>Email:</strong> {userData?.email || 'N/A'}
+      </p>
+      <p style={{ margin: '4px 0', color: '#334155' }}>
+        <strong>Role:</strong> {userData?.role || 'Attendant'}
+      </p>
+    </div>
+
+    <div style={{ background: '#fff', padding: '18px', borderRadius: '10px', marginTop: '20px' }}>
+      <h3 style={{ marginTop: 0, marginBottom: '12px' }}>My Recent Fuel / Shift Entries</h3>
+      {myEntries.length === 0 ? (
+        <p style={{ color: '#64748b', margin: 0 }}>No entries recorded under your account yet.</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+              <th style={{ padding: '8px' }}>Date / Time</th>
+              <th style={{ padding: '8px' }}>Fuel / Details</th>
+              <th style={{ padding: '8px' }}>Liters</th>
+              <th style={{ padding: '8px' }}>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {myEntries.map((entry, idx) => (
+              <tr key={entry.id || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                <td style={{ padding: '8px' }}>
+                  {entry.saleDate ? new Date(entry.saleDate).toLocaleString() : 'Today'}
+                </td>
+                <td style={{ padding: '8px' }}>{entry.fuelType || entry.notes || 'Fuel Entry'}</td>
+                <td style={{ padding: '8px' }}>{entry.liters || entry.quantity || 0} L</td>
+                <td style={{ padding: '8px' }}>Rs {Number(entry.totalAmount || entry.amount || 0).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  </>
+)}
 
           {activeRole === 'driver' && (
             <>

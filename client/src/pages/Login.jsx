@@ -113,7 +113,7 @@ function Login() {
                 <option value="Fleet Manager">Fleet Manager</option>
                 <option value="Attendant">Attendant</option>
                 <option value="Driver">Driver</option>
-                <option value="Inspector">Inspector</option>s
+                <option value="Inspector">Inspector</option>
               </select>
             </div>
           )}
