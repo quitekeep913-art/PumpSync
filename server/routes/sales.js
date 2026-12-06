@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/db');
 const authMiddleware = require('../middleware/authMiddleware');
+const { logAudit } = require('../utils/auditLogger');
 
 // Create the daily_sales table automatically if it does not exist
 pool
@@ -71,12 +72,12 @@ router.get('/all', authMiddleware, async (req, res) => {
   }
 });
 
-// Add a new sale and deduct stock from fuel_inventory (Inspector is read-only)
+// Add a new sale and deduct stock from fuel_inventory (Inspector & Driver cannot add)
 router.post('/add', authMiddleware, async (req, res) => {
   try {
     const role = normalizeRole(req.user?.role);
-    if (role === 'inspector') {
-      return res.status(403).json({ message: 'Inspector has read-only access' });
+    if (role === 'inspector' || role === 'driver') {
+      return res.status(403).json({ message: 'You do not have permission to add sales' });
     }
 
     const userId = req.user?.id || req.user?.userId || null;
@@ -107,23 +108,51 @@ router.post('/add', authMiddleware, async (req, res) => {
       [litersSold, fuelType]
     );
 
-    res.status(201).json(result.rows[0]);
+    const createdSale = result.rows[0];
+
+    await logAudit({
+      req,
+      action: 'ADD_SALE',
+      entityType: 'daily_sales',
+      entityId: createdSale.id,
+      details: `Pump ${pumpNumber} | ${fuelType} | ${litersSold} L | Rs ${totalAmount}`,
+    });
+
+    res.status(201).json(createdSale);
   } catch (error) {
     console.error('Error adding sale:', error);
     res.status(500).json({ message: 'Error adding sale' });
   }
 });
 
-// Delete a sale record (Inspector is read-only)
+// Delete a sale record (Inspector & Driver cannot delete)
 router.delete('/delete/:id', authMiddleware, async (req, res) => {
   try {
     const role = normalizeRole(req.user?.role);
-    if (role === 'inspector') {
-      return res.status(403).json({ message: 'Inspector has read-only access' });
+    if (role === 'inspector' || role === 'driver') {
+      return res.status(403).json({ message: 'You do not have permission to delete sales' });
     }
 
     const { id } = req.params;
-    await pool.query('DELETE FROM daily_sales WHERE id = $1', [id]);
+    const deletedRes = await pool.query(
+      'DELETE FROM daily_sales WHERE id = $1 RETURNING *',
+      [id]
+    );
+
+    if (deletedRes.rows.length === 0) {
+      return res.status(404).json({ message: 'Sale record not found' });
+    }
+
+    const deleted = deletedRes.rows[0];
+
+    await logAudit({
+      req,
+      action: 'DELETE_SALE',
+      entityType: 'daily_sales',
+      entityId: id,
+      details: `Deleted sale #${id} (Pump ${deleted.pump_number} | ${deleted.fuel_type} | ${deleted.liters_sold} L | Rs ${deleted.total_amount})`,
+    });
+
     res.json({ message: 'Sale deleted successfully' });
   } catch (error) {
     console.error('Error deleting sale:', error);
