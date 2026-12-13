@@ -9,6 +9,7 @@ import Fleet from './pages/Fleet';
 import FuelEntry from './pages/FuelEntry';
 import Reconciliation from './pages/Reconciliation';
 import FleetLimits from './pages/FleetLimits';
+import './theme.css'
 function App() {
   return (
     <Router>

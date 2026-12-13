@@ -3,10 +3,10 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import './Login.css';
+import ThemeToggle from '../components/ThemeToggle';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
-// Agar aapke server/index.js mein '/api/auth' laga hai toh '/api/auth' kar dein
 const AUTH_BASE_URL = 'http://localhost:5000/auth';
 
 function LoginContent() {
@@ -94,12 +94,16 @@ function LoginContent() {
   return (
     <div style={styles.page} className="login-page">
       <div style={styles.card} className="login-card">
-        <div style={styles.brandHeader}>
-          <div style={styles.logoMark}>PS</div>
-          <div>
-            <h2 style={styles.brandTitle}>PumpSync</h2>
-            <p style={styles.brandTag}>Station & Fleet Management</p>
+        {/* CHANGE 1: Brand header ke saath ThemeToggle button */}
+        <div style={styles.topRow}>
+          <div style={styles.brandHeader}>
+            <div style={styles.logoMark}>PS</div>
+            <div>
+              <h2 style={styles.brandTitle}>PumpSync</h2>
+              <p style={styles.brandTag}>Station & Fleet Management</p>
+            </div>
           </div>
+          <ThemeToggle />
         </div>
 
         <p style={styles.subtitle} className="login-subtitle">
@@ -235,6 +239,7 @@ function Login() {
   );
 }
 
+/* CHANGE 2: Hard-coded colors ki jagah theme.css variables */
 const styles = {
   page: {
     minHeight: '100vh',
@@ -242,51 +247,60 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     padding: '20px',
-    background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+    backgroundColor: 'var(--bg-page)',
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+    transition: 'background-color 0.2s ease',
   },
   card: {
     width: '100%',
     maxWidth: '404px',
-    backgroundColor: '#ffffff',
+    backgroundColor: 'var(--bg-surface)',
     borderRadius: '16px',
     padding: '28px',
-    boxShadow: '0 18px 40px -15px rgba(15, 23, 42, 0.14)',
-    border: '1px solid #e2e8f0',
+    boxShadow: 'var(--card-shadow)',
+    border: '1px solid var(--border-color)',
+    transition: 'background-color 0.2s ease, border-color 0.2s ease',
+  },
+  topRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+    marginBottom: '12px',
   },
   brandHeader: {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-    marginBottom: '12px',
   },
   logoMark: {
     width: '40px',
     height: '40px',
     borderRadius: '10px',
-    backgroundColor: '#0f172a',
+    backgroundColor: 'var(--accent-primary)',
     color: '#ffffff',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     fontWeight: 700,
     fontSize: '0.95rem',
+    flexShrink: 0,
   },
   brandTitle: {
     margin: 0,
     fontSize: '1.25rem',
     fontWeight: 700,
-    color: '#0f172a',
+    color: 'var(--text-primary)',
   },
   brandTag: {
     margin: 0,
     fontSize: '0.78rem',
-    color: '#64748b',
+    color: 'var(--text-secondary)',
   },
   subtitle: {
     margin: '0 0 18px 0',
     fontSize: '0.88rem',
-    color: '#475569',
+    color: 'var(--text-secondary)',
   },
   form: {
     display: 'flex',
@@ -301,17 +315,17 @@ const styles = {
   label: {
     fontSize: '0.82rem',
     fontWeight: 600,
-    color: '#334155',
+    color: 'var(--text-primary)',
   },
   input: {
     width: '100%',
     boxSizing: 'border-box',
     padding: '10px 12px',
     borderRadius: '9px',
-    border: '1px solid #cbd5e1',
+    border: '1px solid var(--border-color)',
     fontSize: '0.9rem',
-    color: '#0f172a',
-    backgroundColor: '#ffffff',
+    color: 'var(--text-primary)',
+    backgroundColor: 'var(--bg-subtle)',
   },
   primaryBtn: {
     marginTop: '4px',
@@ -319,7 +333,7 @@ const styles = {
     padding: '11px 14px',
     borderRadius: '9px',
     border: 'none',
-    backgroundColor: '#0f172a',
+    backgroundColor: 'var(--accent-primary)',
     color: '#ffffff',
     fontSize: '0.92rem',
     fontWeight: 600,
@@ -334,12 +348,12 @@ const styles = {
   dividerLine: {
     flex: 1,
     height: '1px',
-    backgroundColor: '#e2e8f0',
+    backgroundColor: 'var(--border-color)',
   },
   dividerLabel: {
     fontSize: '0.72rem',
     fontWeight: 600,
-    color: '#94a3b8',
+    color: 'var(--text-muted)',
   },
   googleBox: {
     display: 'flex',
@@ -348,13 +362,13 @@ const styles = {
   hint: {
     margin: 0,
     fontSize: '0.78rem',
-    color: '#64748b',
+    color: 'var(--text-secondary)',
   },
   toggleBtn: {
     width: '100%',
     background: 'none',
     border: 'none',
-    color: '#2563eb',
+    color: 'var(--accent-blue)',
     marginTop: '14px',
     cursor: 'pointer',
     fontWeight: 600,
@@ -369,14 +383,14 @@ const styles = {
     textAlign: 'center',
   },
   errorText: {
-    backgroundColor: '#fef2f2',
-    color: '#b91c1c',
-    border: '1px solid #fecaca',
+    backgroundColor: 'var(--danger-bg)',
+    color: 'var(--danger-text)',
+    border: '1px solid var(--danger-text)',
   },
   successText: {
-    backgroundColor: '#f0fdf4',
-    color: '#15803d',
-    border: '1px solid #bbf7d0',
+    backgroundColor: 'var(--success-bg)',
+    color: 'var(--success-text)',
+    border: '1px solid var(--success-text)',
   },
 };
 
